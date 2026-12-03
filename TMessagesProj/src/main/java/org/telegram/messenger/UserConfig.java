@@ -125,6 +125,10 @@ public class UserConfig extends BaseController {
         return hasPremiumOnAccounts() ? 5 : 3;
     }
 
+    public static boolean canUseExtraAccounts() {
+        return hasPremiumOnAccounts();
+    }
+
     public int getNewMessageId() {
         int id;
         synchronized (sync) {
