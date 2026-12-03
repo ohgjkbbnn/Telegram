@@ -328,6 +328,12 @@ public class ApplicationLoader extends Application {
 
         super.onCreate();
 
+        // The widget engine runs in an isolated process without client state.
+        // Do not initialize Telegram's normal application stack there.
+        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
+            return;
+        }
+
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 
