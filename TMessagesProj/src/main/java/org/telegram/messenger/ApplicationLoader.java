@@ -2,7 +2,7 @@
  * This is the source code of Telegram for Android v. 5.x.x.
  * It is licensed under GNU GPL v. 2 or later.
  * You should have received a copy of the license in this archive (see LICENSE).
- *
+ 
  * Copyright Nikolai Kudashov, 2013-2018.
  */
 
@@ -277,36 +277,9 @@ public class ApplicationLoader extends Application {
         } catch (Throwable ignored) {
         }
 
-        // Slot storage remains compatible with old 20-slot builds, but only
-        // load persisted accounts and initialize controllers for active ones.
-        boolean[] initializedAccounts = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
-        UserConfig firstConfig = UserConfig.getInstance(0);
-        firstConfig.loadConfig();
-        initializedAccounts[0] = true; // keep the primary login/account slot ready
-        for (int a = 1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (a != UserConfig.selectedAccount && !UserConfig.hasStoredUser(a)) {
-                continue;
-            }
-            UserConfig config = UserConfig.getInstance(a);
-            config.loadConfig();
-            initializedAccounts[a] = config.isClientActivated();
-        }
-
-        if (!UserConfig.isValidAccount(UserConfig.selectedAccount)) {
-            UserConfig.selectedAccount = 0;
-            for (int a = 1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                if (initializedAccounts[a]) {
-                    UserConfig.selectedAccount = a;
-                    break;
-                }
-            }
-            UserConfig.getInstance(0).getPreferences().edit()
-                    .putInt("selectedAccount", UserConfig.selectedAccount)
-                    .apply();
-        }
-
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (!initializedAccounts[a]) {
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
+            UserConfig.getInstance(a).loadConfig();
+            if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
                 continue;
             }
             MessagesController.getInstance(a);
@@ -330,7 +303,7 @@ public class ApplicationLoader extends Application {
 
         MediaController.getInstance();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            if (!initializedAccounts[a]) {
+            if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
                 continue;
             }
             ContactsController.getInstance(a).checkAppAccount();
