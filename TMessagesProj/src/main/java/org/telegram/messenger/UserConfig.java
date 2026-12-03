@@ -25,7 +25,7 @@ public class UserConfig extends BaseController {
 
     public static int selectedAccount;
     public final static int MAX_ACCOUNT_DEFAULT_COUNT = 3;
-    public final static int MAX_ACCOUNT_COUNT = 20;
+    public final static int MAX_ACCOUNT_COUNT = 4;
 
     private final Object sync = new Object();
     private volatile boolean configLoaded;
@@ -112,11 +112,6 @@ public class UserConfig extends BaseController {
         super(instance);
     }
 
-    /** TrueGram: more than MAX_ACCOUNT_DEFAULT_COUNT accounts without Premium (up to MAX_ACCOUNT_COUNT). */
-    public static boolean canUseExtraAccounts() {
-        return true;
-    }
-
     public static boolean hasPremiumOnAccounts() {
         for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
             if (AccountInstance.getInstance(a).getUserConfig().isClientActivated() && AccountInstance.getInstance(a).getUserConfig().getUserConfig().isPremium()) {
@@ -125,9 +120,9 @@ public class UserConfig extends BaseController {
         }
         return false;
     }
-    
+
     public static int getMaxAccountCount() {
-        return 20;
+        return hasPremiumOnAccounts() ? 5 : 3;
     }
 
     public int getNewMessageId() {
