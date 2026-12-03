@@ -277,9 +277,36 @@ public class ApplicationLoader extends Application {
         } catch (Throwable ignored) {
         }
 
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            UserConfig.getInstance(a).loadConfig();
-            if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
+        // Slot storage remains compatible with old 20-slot builds, but only
+        // load persisted accounts and initialize controllers for active ones.
+        boolean[] initializedAccounts = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
+        UserConfig firstConfig = UserConfig.getInstance(0);
+        firstConfig.loadConfig();
+        initializedAccounts[0] = true; // keep the primary login/account slot ready
+        for (int a = 1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a != UserConfig.selectedAccount && !UserConfig.hasStoredUser(a)) {
+                continue;
+            }
+            UserConfig config = UserConfig.getInstance(a);
+            config.loadConfig();
+            initializedAccounts[a] = config.isClientActivated();
+        }
+
+        if (!UserConfig.isValidAccount(UserConfig.selectedAccount)) {
+            UserConfig.selectedAccount = 0;
+            for (int a = 1; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (initializedAccounts[a]) {
+                    UserConfig.selectedAccount = a;
+                    break;
+                }
+            }
+            UserConfig.getInstance(0).getPreferences().edit()
+                    .putInt("selectedAccount", UserConfig.selectedAccount)
+                    .apply();
+        }
+
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!initializedAccounts[a]) {
                 continue;
             }
             MessagesController.getInstance(a);
@@ -303,7 +330,7 @@ public class ApplicationLoader extends Application {
 
         MediaController.getInstance();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            if (a > 0 && !UserConfig.getInstance(a).isClientActivated()) {
+            if (!initializedAccounts[a]) {
                 continue;
             }
             ContactsController.getInstance(a).checkAppAccount();
