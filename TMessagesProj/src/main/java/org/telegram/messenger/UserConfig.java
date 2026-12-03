@@ -25,7 +25,9 @@ public class UserConfig extends BaseController {
 
     public static int selectedAccount;
     public final static int MAX_ACCOUNT_DEFAULT_COUNT = 3;
-    public final static int MAX_ACCOUNT_COUNT = 4;
+    // Keep all legacy storage slots so sessions created by the old 20-slot
+    // build remain readable. New-account creation is capped separately below.
+    public final static int MAX_ACCOUNT_COUNT = 20;
 
     private final Object sync = new Object();
     private volatile boolean configLoaded;
@@ -98,10 +100,29 @@ public class UserConfig extends BaseController {
         return localInstance;
     }
 
+    public static boolean hasStoredUser(int num) {
+        if (num < 0 || num >= MAX_ACCOUNT_COUNT) {
+            return false;
+        }
+        try {
+            return getInstance(num).getPreferences().contains("user");
+        } catch (RuntimeException e) {
+            FileLog.e(e);
+            return false;
+        }
+    }
+
     public static int getActivatedAccountsCount() {
         int count = 0;
         for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
-            if (AccountInstance.getInstance(a).getUserConfig().isClientActivated()) {
+            UserConfig config = getInstance(a);
+            if (!config.isConfigLoaded() && !hasStoredUser(a)) {
+                continue;
+            }
+            if (!config.isConfigLoaded()) {
+                config.loadConfig();
+            }
+            if (config.isClientActivated()) {
                 count++;
             }
         }
@@ -114,7 +135,14 @@ public class UserConfig extends BaseController {
 
     public static boolean hasPremiumOnAccounts() {
         for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
-            if (AccountInstance.getInstance(a).getUserConfig().isClientActivated() && AccountInstance.getInstance(a).getUserConfig().getUserConfig().isPremium()) {
+            UserConfig config = getInstance(a);
+            if (!config.isConfigLoaded() && !hasStoredUser(a)) {
+                continue;
+            }
+            if (!config.isConfigLoaded()) {
+                config.loadConfig();
+            }
+            if (config.isClientActivated() && config.isPremium()) {
                 return true;
             }
         }
@@ -122,9 +150,9 @@ public class UserConfig extends BaseController {
     }
 
     public static int getMaxAccountCount() {
-        // This build has four UserConfig/AccountInstance slots (0..3).
-        // Keep the add-account limit within that storage capacity.
-        return hasPremiumOnAccounts() ? MAX_ACCOUNT_COUNT : MAX_ACCOUNT_DEFAULT_COUNT;
+        // Preserve legacy sessions, but allow at most 3 accounts by default
+        // and 4 when a logged-in account has Premium.
+        return hasPremiumOnAccounts() ? 4 : MAX_ACCOUNT_DEFAULT_COUNT;
     }
 
     public static boolean canUseExtraAccounts() {
