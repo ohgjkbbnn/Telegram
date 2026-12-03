@@ -122,7 +122,9 @@ public class UserConfig extends BaseController {
     }
 
     public static int getMaxAccountCount() {
-        return hasPremiumOnAccounts() ? 5 : 3;
+        // This build has four UserConfig/AccountInstance slots (0..3).
+        // Keep the add-account limit within that storage capacity.
+        return hasPremiumOnAccounts() ? MAX_ACCOUNT_COUNT : MAX_ACCOUNT_DEFAULT_COUNT;
     }
 
     public static boolean canUseExtraAccounts() {
@@ -299,7 +301,12 @@ public class UserConfig extends BaseController {
             }
             SharedPreferences preferences = getPreferences();
             if (currentAccount == 0) {
-                selectedAccount = preferences.getInt("selectedAccount", 0);
+                int savedAccount = preferences.getInt("selectedAccount", 0);
+                selectedAccount = savedAccount >= 0 && savedAccount < MAX_ACCOUNT_COUNT
+                        ? savedAccount : 0;
+                if (savedAccount != selectedAccount) {
+                    preferences.edit().putInt("selectedAccount", selectedAccount).apply();
+                }
             }
             registeredForPush = preferences.getBoolean("registeredForPush", false);
             lastSendMessageId = preferences.getInt("lastSendMessageId", -210000);
