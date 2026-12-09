@@ -1272,13 +1272,14 @@ public class ChatThemeBottomSheet extends BottomSheet implements NotificationCen
                         TLRPC.TL_inputWallPaperSlug inputWallPaperSlug = new TLRPC.TL_inputWallPaperSlug();
                         inputWallPaperSlug.slug = themeInfo.slug;
                         req.wallpaper = inputWallPaperSlug;
-                        ConnectionsManager.getInstance(themeInfo.account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                        final int tgAccount = themeInfo.account >= 0 && themeInfo.account < UserConfig.MAX_ACCOUNT_COUNT ? themeInfo.account : currentAccount;
+                        ConnectionsManager.getInstance(tgAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                             if (response instanceof TLRPC.TL_wallPaper) {
                                 TLRPC.WallPaper wallPaper = (TLRPC.WallPaper) response;
                                 String name = FileLoader.getAttachFileName(wallPaper.document);
                                 if (!loadingThemes.containsKey(name)) {
                                     loadingThemes.put(name, themeInfo);
-                                    FileLoader.getInstance(themeInfo.account).loadFile(wallPaper.document, wallPaper, FileLoader.PRIORITY_NORMAL, 1);
+                                    FileLoader.getInstance(tgAccount).loadFile(wallPaper.document, wallPaper, FileLoader.PRIORITY_NORMAL, 1);
                                 }
                             } else {
                                 themeInfo.badWallpaper = true;
