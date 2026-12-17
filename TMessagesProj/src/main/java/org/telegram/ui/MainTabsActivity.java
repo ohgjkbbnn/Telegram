@@ -81,6 +81,7 @@ import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.glass.GlassTabView;
+import com.example.liquidglass.LiquidGlassTabBar;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Wallet.WalletActivity;
 
@@ -444,6 +445,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+        if (TrueGramGlassPanel.isLiquid(context)) {
+            setupLiquidPanel(context);
+        }
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
         contentView.addView(updateLayoutWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -899,6 +903,76 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             GlassTabView tab = tabs[a];
             if (tab != null) {
                 tab.setSelected(indexToPosition(a) >= 0 && indexToPosition(a) == position, animated);
+            }
+        }
+        syncLiquidPanel(position);
+    }
+
+    // TrueGram: Liquid Glass bottom panel (QWEA0 LiquidGlassTabBar). Drives the stock tabs, which keep all logic.
+    private LiquidGlassTabBar liquidTabs;
+    private int[] liquidTabIndex;
+    private boolean liquidSuppress;
+
+    private String liquidTitle(int index) {
+        switch (index) {
+            case INDEX_CHATS:
+                return LocaleController.getString(R.string.MainTabsChats);
+            case INDEX_CONTACTS:
+                return LocaleController.getString(R.string.MainTabsContacts);
+            case INDEX_SETTINGS:
+                return LocaleController.getString(R.string.Settings);
+            case INDEX_CALLS:
+                return LocaleController.getString(R.string.MainTabsCalls);
+            default:
+                return LocaleController.getString(R.string.MainTabsProfile);
+        }
+    }
+
+    private void setupLiquidPanel(Context context) {
+        final java.util.ArrayList<LiquidGlassTabBar.TabItem> items = new java.util.ArrayList<>();
+        final java.util.ArrayList<Integer> map = new java.util.ArrayList<>();
+        for (int index = 0; index < tabs.length; index++) {
+            if (tabs[index] == null || indexToPosition(index) < 0) {
+                continue;
+            }
+            map.add(index);
+            items.add(new LiquidGlassTabBar.TabItem(liquidTitle(index), null));
+        }
+        liquidTabIndex = new int[map.size()];
+        for (int i = 0; i < map.size(); i++) {
+            liquidTabIndex[i] = map.get(i);
+        }
+
+        liquidTabs = new LiquidGlassTabBar(context);
+        liquidTabs.setEnableDynamicBackground(true);
+        liquidTabs.setEnableAdaptiveTint(true);
+        liquidTabs.setBackdropSource(viewPager);
+        liquidTabs.setTabs(items);
+        liquidTabs.setOnTabSelected(new kotlin.jvm.functions.Function1<Integer, kotlin.Unit>() {
+            @Override
+            public kotlin.Unit invoke(Integer i) {
+                if (!liquidSuppress && i != null && i >= 0 && i < liquidTabIndex.length) {
+                    tabs[liquidTabIndex[i]].performClick();
+                }
+                return kotlin.Unit.INSTANCE;
+            }
+        });
+
+        tabsView.setVisibility(View.GONE);
+        tabsViewWrapper.addView(liquidTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        syncLiquidPanel(viewPager.getCurrentPosition());
+    }
+
+    private void syncLiquidPanel(int position) {
+        if (liquidTabs == null || liquidTabIndex == null) {
+            return;
+        }
+        for (int i = 0; i < liquidTabIndex.length; i++) {
+            if (indexToPosition(liquidTabIndex[i]) == position) {
+                liquidSuppress = true;
+                liquidTabs.setSelectedIndex(i);
+                liquidSuppress = false;
+                break;
             }
         }
     }
