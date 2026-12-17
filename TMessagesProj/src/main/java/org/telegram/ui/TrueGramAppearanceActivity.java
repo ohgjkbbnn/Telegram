@@ -64,6 +64,7 @@ public class TrueGramAppearanceActivity extends BaseFragment {
     private static final int ID_MSG_DELETE = 10;
     private static final int ID_SCROLL_3D = 11;
     private static final int ID_IOS_DESIGN = 12;
+    private static final int ID_LIQUID_PANEL = 13;
     private static final int ID_NFT_SPIN = 13;
     private static final int ID_PROFILE_MUSIC = 14;
     private static final int REQUEST_BANNER = 7310;
@@ -123,6 +124,16 @@ public class TrueGramAppearanceActivity extends BaseFragment {
         e.emoji = TrueGramM3.ICON_PALETTE;
         e.title = "Дизайн iOS";
         e.subtitle = "Жидкое стекло и блюр: нижняя панель, шапки чатов и поле ввода. Применяется после перезахода";
+        e.trailing = TrueGramM3.TRAILING_SWITCH;
+        e.shape = TrueGramM3.SHAPE_SINGLE;
+        entries.add(e);
+
+        e = new Entry();
+        e.type = T_ITEM;
+        e.id = ID_LIQUID_PANEL;
+        e.emoji = TrueGramM3.ICON_PALETTE;
+        e.title = "Нижняя панель: Liquid Glass";
+        e.subtitle = "Выкл — стандартная панель Telegram. Вкл — панель QWEA0 LiquidGlass (нужен перезаход)";
         e.trailing = TrueGramM3.TRAILING_SWITCH;
         e.shape = TrueGramM3.SHAPE_SINGLE;
         entries.add(e);
@@ -387,6 +398,9 @@ public class TrueGramAppearanceActivity extends BaseFragment {
             refresh();
         } else if (e.id == ID_IOS_DESIGN) {
             TrueGramIosDesign.setEnabled(!TrueGramIosDesign.isEnabled());
+            refresh();
+        } else if (e.id == ID_LIQUID_PANEL) {
+            TrueGramGlassPanel.setLiquid(context, !TrueGramGlassPanel.isLiquid(context));
             refresh();
         } else if (e.id == ID_NFT_SPIN) {
             TrueGramIosDesign.setNftSpinEnabled(!TrueGramIosDesign.isNftSpinEnabled());
@@ -895,6 +909,8 @@ public class TrueGramAppearanceActivity extends BaseFragment {
                         item.setChecked(TrueGramConfig.getBubbleStyle() == 1, false);
                     } else if (e.id == ID_SCROLL_3D) {
                         item.setChecked(TrueGram3dScroll.isEnabled(), false);
+                    } else if (e.id == ID_LIQUID_PANEL) {
+                        item.setChecked(TrueGramGlassPanel.isLiquid(item.getContext()), false);
                     } else if (e.id == ID_IOS_DESIGN) {
                         item.setChecked(TrueGramIosDesign.isEnabled(), false);
                     } else if (e.id == ID_NFT_SPIN) {
