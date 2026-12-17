@@ -3,7 +3,7 @@ on: workflow_dispatch
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,17 +62,21 @@ jobs:
         run: |
           grep -rl "abiFilters" --include=build.gradle --include=build.gradle.kts . | xargs -r sed -i -E 's/abiFilters .*/abiFilters "arm64-v8a"/'
           echo "--- abiFilters after edit:"
-          grep -rn "abiFilters" --include=build.gradle --include=build.gradle.kts .
+          grep -rn "abiFilters" --include=build.gradle --include=build.gradle.kts . || true
 
-      - name: Restrict native build to arm64 (library)
+      - name: Add JitPack to app modules
         run: |
-          sed -i '/minSdkVersion 24/a\        ndk { abiFilters "arm64-v8a" }' TMessagesProj/build.gradle
-          grep -n -B1 "abiFilters" TMessagesProj/build.gradle
+          for f in TMessagesProj_App*/build.gradle TMessagesProj/build.gradle; do
+            if [ -f "$f" ] && ! grep -q "jitpack.io" "$f"; then
+              sed -i -E "0,/^[[:space:]]*mavenCentral\(\)/s//    mavenCentral()\n    maven { url 'https:\/\/jitpack.io' }/" "$f"
+            fi
+          done
+          grep -n "jitpack" TMessagesProj_AppStandalone/build.gradle || echo "JitPack not found in Standalone"
 
       - name: Make debug build non-debuggable
         run: |
           sed -i -E 's/^([[:space:]]*)(jniDebuggable|debuggable) true/\1\2 false/' TMessagesProj_AppStandalone/build.gradle
-          grep -n "ebuggable" TMessagesProj_AppStandalone/build.gradle
+          grep -n "ebuggable" TMessagesProj_AppStandalone/build.gradle || true
 
       - name: Restore signing key
         run: |
