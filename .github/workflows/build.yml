@@ -73,6 +73,13 @@ jobs:
           done
           grep -n "jitpack" TMessagesProj_AppStandalone/build.gradle || echo "JitPack not found in Standalone"
 
+      - name: Align minSdk in app modules
+        run: |
+          for f in TMessagesProj_App*/build.gradle; do
+            [ -f "$f" ] && sed -i -E 's/minSdkVersion 23/minSdkVersion 24/; s/minSdk = 23/minSdk = 24/' "$f"
+          done
+          grep -rn "minSdkVersion\|minSdk =" TMessagesProj_App*/build.gradle || true
+
       - name: Make debug build non-debuggable
         run: |
           sed -i -E 's/^([[:space:]]*)(jniDebuggable|debuggable) true/\1\2 false/' TMessagesProj_AppStandalone/build.gradle
@@ -131,7 +138,7 @@ jobs:
           chmod +x gradlew
           for i in 1 2 3; do
             ./gradlew :TMessagesProj_AppStandalone:assembleDebug \
-              --build-cache --no-daemon && exit 0
+              --build-cache && exit 0
             echo "Попытка $i не удалась, повтор через 60 с"
             sleep 60
           done
