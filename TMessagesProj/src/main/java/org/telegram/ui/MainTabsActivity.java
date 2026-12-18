@@ -928,6 +928,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
+    private android.graphics.drawable.Drawable liquidIcon(int index) {
+        String data;
+        switch (index) {
+            case INDEX_CHATS:
+                data = org.telegram.ui.TrueGramM3.ICON_CHAT;
+                break;
+            case INDEX_CONTACTS:
+                data = org.telegram.ui.TrueGramM3.ICON_PEOPLE;
+                break;
+            case INDEX_SETTINGS:
+                data = org.telegram.ui.TrueGramM3.ICON_SETTINGS;
+                break;
+            case INDEX_CALLS:
+                data = TrueGramGlassPanel.ICON_CALL;
+                break;
+            default:
+                data = org.telegram.ui.TrueGramM3.ICON_PERSON;
+                break;
+        }
+        return TrueGramGlassPanel.pathIcon(data);
+    }
+
     private void setupLiquidPanel(Context context) {
         final java.util.ArrayList<LiquidGlassTabBar.TabItem> items = new java.util.ArrayList<>();
         final java.util.ArrayList<Integer> map = new java.util.ArrayList<>();
@@ -936,7 +958,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 continue;
             }
             map.add(index);
-            items.add(new LiquidGlassTabBar.TabItem(liquidTitle(index), null));
+            items.add(new LiquidGlassTabBar.TabItem(liquidTitle(index), liquidIcon(index)));
         }
         liquidTabIndex = new int[map.size()];
         for (int i = 0; i < map.size(); i++) {
@@ -958,14 +980,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         });
 
+        // hide the stock bar completely (it also draws its own labels under ours)
         tabsView.setVisibility(View.GONE);
-        tabsViewWrapper.addView(liquidTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        tabsView.setAlpha(0f);
+        tabsView.setClickable(false);
+        tabsViewWrapper.addView(liquidTabs, LayoutHelper.createFrame(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2), DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         syncLiquidPanel(viewPager.getCurrentPosition());
     }
 
     private void syncLiquidPanel(int position) {
         if (liquidTabs == null || liquidTabIndex == null) {
             return;
+        }
+        if (tabsView != null && tabsView.getVisibility() != View.GONE) {
+            tabsView.setVisibility(View.GONE);
+            tabsView.setAlpha(0f);
         }
         for (int i = 0; i < liquidTabIndex.length; i++) {
             if (indexToPosition(liquidTabIndex[i]) == position) {
